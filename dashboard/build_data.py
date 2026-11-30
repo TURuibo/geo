@@ -10,7 +10,9 @@ JSON files to data/dashboard/:
   sni.json       SNI 2025 industry labels
   ar.json        registrations and deregistrations per year at Bolagsverket
   exempel.json   a sample of active entities with their business description
-  ai_bolag.json  every active entity that the AI rules below pick out
+  ai_bolag.json  every active entity that the AI rules below pick out, with the key
+                 figures of its latest digitally filed annual report where there is one
+                 (data/base/financials.parquet, built by the annual package)
 
 Reference sources (cached in data/geo/):
   GeoNames postal codes for Sweden (CC BY 4.0)       postal code -> municipality
@@ -433,17 +435,36 @@ def main() -> None:
         FROM located WHERE ai_typ <> ''
         ORDER BY coalesce(bv_registered, scb_registered) DESC NULLS LAST, name
     """).fetchall()
-    write_rows(
-        "ai_bolag.json",
-        [
-            {
-                "orgnr": o, "namn": n, "typ": t, "namner_ai": bool(m), "sni": s or "", "kommun": k or "",
-                "ar": a, "form": f, "beskrivning": " ".join((d or "").split()),
-            }
-            for o, n, t, m, s, k, a, f, d in ai
-        ],
-        meta,
-    )
+    # latest financial year per company: (year end, net sales, net profit, employees)
+    latest: dict[str, tuple] = {}
+    financials = BASE / "financials.parquet"
+    if financials.exists():
+        latest = {
+            row[0]: row[1:]
+            for row in con.execute(f"""
+                SELECT orgnr, period_end, net_sales, net_profit, employees FROM '{financials}'
+                QUALIFY row_number() OVER (PARTITION BY orgnr ORDER BY period_end DESC) = 1
+            """).fetchall()
+        }
+
+    def thousands(value: float | None) -> int | None:
+        return None if value is None else round(value / 1000)
+
+    def ai_row(o, n, t, m, s, k, a, f, d) -> dict:
+        end, sales, profit, employees = latest.get(o, (None, None, None, None))
+        return {
+            "orgnr": o, "namn": n, "typ": t, "namner_ai": bool(m), "sni": s or "", "kommun": k or "",
+            "ar": a, "form": f,
+            # from the latest digitally filed annual report; amounts in thousand SEK
+            "bokslut": end.isoformat() if end else "",
+            "omsattning_tkr": thousands(sales),
+            "resultat_tkr": thousands(profit),
+            "vinst": None if profit is None else profit > 0,  # sign of the unrounded net profit
+            "anstallda": None if employees is None else round(employees),
+            "beskrivning": " ".join((d or "").split()),
+        }
+
+    write_rows("ai_bolag.json", [ai_row(*row) for row in ai], meta)
 
 
 if __name__ == "__main__":

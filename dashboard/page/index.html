@@ -85,6 +85,9 @@
   .sv-row.is-dim .sv-row-fill { opacity: .35; }
   .sv-row.is-on .sv-row-name { font-weight: var(--cds-font-weight-medium); }
   .sv-bars-short { min-height: 0; }
+  .sv-card-tools { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: end; }
+  .sv-neg { color: var(--color-bad); }
+  .sv-table .sv-kind { white-space: nowrap; }
 
   .sv-scroll { overflow-x: auto; min-width: 0; }
   .sv-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-body); }
@@ -239,11 +242,21 @@
     <section class="sv-card" id="exempel">
       <div class="sv-card-head">
         <h2>读几家公司：它们说自己做什么</h2>
-        <button type="button" class="sv-btn" id="nasta">换一批</button>
+        <div class="sv-card-tools">
+          <label class="sv-field sv-only-tema" hidden>排序
+            <select class="dash-select" id="val-sort" aria-label="排序方式">
+              <option value="ny">最新注册</option>
+              <option value="oms">营收最高</option>
+              <option value="res">净利润最高</option>
+              <option value="anst">员工最多</option>
+            </select>
+          </label>
+          <button type="button" class="sv-btn" id="nasta">换一批</button>
+        </div>
       </div>
       <p class="sv-note sv-not-tema">从约 9,000 家在营法人的固定样本里，挑出符合当前筛选的 <b data-draw="ex-antal" data-source="urval_exempel_antal">—</b> 家。经营范围是在 Bolagsverket 登记的原文（瑞典语）。</p>
-      <p class="sv-note sv-only-tema" hidden>符合当前筛选的 AI 相关公司共 <b data-draw="ex-antal-ai" data-source="urval_exempel_antal">—</b> 家，新注册的排在前面，最多列出 300 家。经营范围是在 Bolagsverket 登记的原文（瑞典语）。</p>
-      <div class="sv-scroll">
+      <p class="sv-note sv-only-tema" hidden>符合当前筛选的 AI 相关公司共 <b data-draw="ex-antal-ai" data-source="urval_exempel_antal">—</b> 家，其中 <b data-draw="ek-antal" data-source="urval_ai_ekonomi" data-field="med_arsredovisning" data-row="0">—</b> 家有数字年报。这些公司最新一年合计营收 <b data-draw="ek-oms" data-source="urval_ai_ekonomi" data-field="omsattning_msek" data-row="0">—</b> 百万克朗，营收中位数 <b data-draw="ek-median" data-source="urval_ai_ekonomi" data-field="median_oms_tkr" data-row="0">—</b> 千克朗，<b data-draw="ek-vinst" data-source="urval_ai_ekonomi" data-field="vinst_pct" data-row="0">—</b> 净利润为正，员工合计 <b data-draw="ek-anst" data-source="urval_ai_ekonomi" data-field="anstallda" data-row="0">—</b> 人。下表最多列出 300 家；按营收、净利润或员工排序时，只列有这项数字的公司。</p>
+      <div class="sv-scroll sv-not-tema">
         <table class="sv-table" data-source="urval_exempel" data-row-key="orgnr">
           <thead>
             <tr>
@@ -252,10 +265,27 @@
               <th data-field="ort">市镇</th>
               <th class="sv-num" data-field="ar">注册年</th>
               <th data-field="beskrivning">经营范围</th>
-              <th class="sv-only-tema" data-field="typ" hidden>AI 类别</th>
             </tr>
           </thead>
           <tbody data-draw="exempel"></tbody>
+        </table>
+      </div>
+      <div class="sv-scroll sv-only-tema" hidden>
+        <table class="sv-table" data-source="urval_ai_lista" data-row-key="orgnr">
+          <thead>
+            <tr>
+              <th data-field="namn">名称</th>
+              <th data-field="typ">AI 类别</th>
+              <th class="sv-num" data-field="ar">注册年</th>
+              <th data-field="ort">市镇</th>
+              <th class="sv-num" data-field="bokslut">财年截止</th>
+              <th class="sv-num" data-field="omsattning_tkr">营收（千克朗）</th>
+              <th class="sv-num" data-field="resultat_tkr">净利润（千克朗）</th>
+              <th class="sv-num" data-field="anstallda">员工</th>
+              <th data-field="beskrivning">经营范围</th>
+            </tr>
+          </thead>
+          <tbody data-draw="ai-lista"></tbody>
         </table>
       </div>
       <p class="sv-note" id="exempel-tomt" hidden>没有符合当前筛选的公司。放宽一个条件再试，例如把市镇换成整个省。</p>
@@ -284,7 +314,8 @@
         <li>行业代码由公司自己登记，可能过时或不准确。集团母公司常登记为总部活动（70100），不代表集团的实际业务。</li>
         <li>人口是 SCB 公布的 2024 年底各市镇人口，市镇边界来自 SCB 的 Digitala gränser。</li>
         <li>AI 相关，只看公司登记的名称和经营范围里有没有相关的词，所以是公司自己的说法。它会漏掉经营范围写得笼统的 AI 公司，也会收进只是顺带提到 AI 的咨询公司。</li>
-        <li>这里没有营业额、利润和员工数，这些要等接入年报和 SCB 的 API。</li>
+        <li>AI 相关公司的营收、净利润和员工数，取自每家公司最新一份数字年报，金额单位是千克朗，是单个法人的数字而不是集团合并数。交纸质年报的公司，以及大多数 2025 年以后注册的公司，没有这些数字。</li>
+        <li>其他公司的营业额、利润和员工数还没有接入。</li>
       </ul>
     </details>
   </div>

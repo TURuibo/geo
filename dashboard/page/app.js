@@ -3,9 +3,11 @@
    karta, sni, ar, exempel, ai_bolag. Filters live in dash.params(): tema, region, sni,
    period, form, matt. */
 
-const svInt = d3.format(',');
-const svOne = d3.format(',.1f');
-const svTwo = d3.format(',.2f');
+// plain ASCII minus, so that a printed negative number reads the same as its data cell
+const svLocale = d3.formatLocale({ decimal: '.', thousands: ',', grouping: [3], currency: ['', ''], minus: '-' });
+const svInt = svLocale.format(',');
+const svOne = svLocale.format(',.1f');
+const svTwo = svLocale.format(',.2f');
 const svRound = (v, digits) => (Number.isFinite(v) ? Number(v.toFixed(digits)) : null);
 const svShare = (part, whole, digits = 1) => (whole > 0 ? svRound((100 * part) / whole, digits) : null);
 const svPeriodYear = (label) => (label === '<1990' ? 1989 : label.startsWith('1990') ? 1999 : Number(label));
@@ -201,28 +203,69 @@ dash.calc('urval_form', {
 });
 
 dash.calc('urval_exempel', {
-  title: '符合筛选的公司清单',
-  description: '没选主题时，是固定样本里符合筛选的公司，超过 60 家就等间隔取 60 家；选了 AI 主题时，是全部符合筛选的 AI 相关公司，新注册的在前，最多 300 家。',
-  inputs: ['exempel', 'ai_bolag', 'sni', 'kommuner', 'kub'],
-  fn: (exempel, aiBolag, sni, kommuner, kub) => {
+  title: '符合筛选的样本公司',
+  description: '固定样本里符合当前筛选的公司，带上行业和市镇的名称。超过 60 家时等间隔取 60 家，让各行业都有机会出现。选了 AI 主题时不用这份样本。',
+  inputs: ['exempel', 'sni', 'kommuner'],
+  fn: (exempel, sni, kommuner) => {
     const p = dash.params();
+    if (p.tema) return [];
     const names = new Map(sni.map((r) => [r.kod, r.namn_en]));
     const places = new Map(kommuner.map((r) => [r.kod, r.namn]));
-    const kinds = new Map(kub.dim.ai.map((kind) => [kind.kod, kind.namn]));
-    const matches = svSampleMatches(exempel, aiBolag, sni, p);
-    const stride = p.tema ? 1 : Math.max(1, Math.floor(matches.length / 60));
+    const matches = svSampleMatches(exempel, [], sni, p);
+    const stride = Math.max(1, Math.floor(matches.length / 60));
     return matches
       .filter((_, i) => i % stride === 0)
-      .slice(0, p.tema ? 300 : 60)
-      .map((r) => ({
-        orgnr: r.orgnr,
-        namn: r.namn,
-        bransch: r.sni === '' ? svUnknown : r.sni + ' ' + (names.get(r.sni) ?? ''),
-        ort: places.get(r.kommun) ?? '',
-        ar: r.ar,
-        beskrivning: r.beskrivning,
-        typ: r.typ ? kinds.get(r.typ) ?? r.typ : '',
-      }));
+      .slice(0, 60)
+      .map((r) => ({ orgnr: r.orgnr, namn: r.namn, bransch: r.sni + ' ' + (names.get(r.sni) ?? ''), ort: places.get(r.kommun) ?? '', ar: r.ar, beskrivning: r.beskrivning }));
+  },
+});
+
+dash.calc('urval_ai_lista', {
+  title: 'AI 相关公司清单',
+  description: '选了 AI 主题时，符合筛选的 AI 相关公司，带最新一份数字年报的营收、净利润和员工数（金额为千克朗）。默认新注册的在前；按营收、净利润或员工排序时只列有该数字的公司。最多 300 家。',
+  inputs: ['ai_bolag', 'sni', 'kommuner', 'kub'],
+  fn: (aiBolag, sni, kommuner, kub) => {
+    const p = dash.params();
+    if (!p.tema) return [];
+    const places = new Map(kommuner.map((r) => [r.kod, r.namn]));
+    const kinds = new Map(kub.dim.ai.map((kind) => [kind.kod, kind.namn]));
+    const key = p.sort === 'oms' ? 'omsattning_tkr' : p.sort === 'res' ? 'resultat_tkr' : p.sort === 'anst' ? 'anstallda' : null;
+    const matches = svSampleMatches([], aiBolag, sni, p);
+    const value = (r) => (key === 'omsattning_tkr' ? r.omsattning_tkr : key === 'resultat_tkr' ? r.resultat_tkr : r.anstallda);
+    const ordered = key === null ? matches : matches.filter((r) => value(r) !== null && value(r) !== undefined).sort((x, y) => value(y) - value(x));
+    return ordered.slice(0, 300).map((r) => ({
+      orgnr: r.orgnr,
+      namn: r.namn,
+      typ: kinds.get(r.typ) ?? r.typ,
+      ar: r.ar,
+      ort: places.get(r.kommun) ?? '',
+      bokslut: r.bokslut,
+      omsattning_tkr: r.omsattning_tkr ?? null,
+      resultat_tkr: r.resultat_tkr ?? null,
+      anstallda: r.anstallda ?? null,
+      beskrivning: r.beskrivning,
+    }));
+  },
+});
+
+dash.calc('urval_ai_ekonomi', {
+  title: 'AI 相关公司的财务汇总',
+  description: '选了 AI 主题时，符合筛选的 AI 相关公司里有数字年报的家数，以及它们最新一年的合计营收（百万克朗）、营收中位数（千克朗，只算有营收的）、净利润为正的比例和员工合计。',
+  inputs: ['ai_bolag', 'sni'],
+  fn: (aiBolag, sni) => {
+    const p = dash.params();
+    const rows = p.tema ? svSampleMatches([], aiBolag, sni, p) : [];
+    const filed = rows.filter((r) => r.bokslut);
+    const sales = filed.map((r) => r.omsattning_tkr).filter((v) => v > 0);
+    return [
+      {
+        med_arsredovisning: filed.length,
+        omsattning_msek: svRound(d3.sum(filed, (r) => r.omsattning_tkr || 0) / 1000, 1),
+        median_oms_tkr: sales.length > 0 ? Math.round(d3.median(sales)) : null,
+        vinst_pct: svShare(filed.filter((r) => r.vinst === true).length, filed.length),
+        anstallda: d3.sum(filed, (r) => r.anstallda || 0),
+      },
+    ];
   },
 });
 
@@ -384,6 +427,11 @@ svText('kpi-unga-antal', 'urval', 'unga', svInt);
 svText('kpi-topp', 'urval', 'storst', String);
 svText('kpi-topp-andel', 'urval', 'storst_pct', (v) => svOne(v) + '%');
 svText('utan-ort', 'urval', 'utan_ort', svInt);
+svText('ek-antal', 'urval_ai_ekonomi', 'med_arsredovisning', svInt);
+svText('ek-oms', 'urval_ai_ekonomi', 'omsattning_msek', svOne);
+svText('ek-median', 'urval_ai_ekonomi', 'median_oms_tkr', svInt);
+svText('ek-vinst', 'urval_ai_ekonomi', 'vinst_pct', (v) => svOne(v) + '%');
+svText('ek-anst', 'urval_ai_ekonomi', 'anstallda', svInt);
 
 for (const [name, id] of [['ex-antal', 'urval_exempel_antal'], ['ex-antal-ai', 'urval_exempel_antal'], ['ai-antal', 'urval_tema_antal']]) {
   dash.draw(name, (el) => {
@@ -466,12 +514,14 @@ dash.draw('chips', (el) => {
 
 for (const sel of document.querySelectorAll('#val-period')) sel.addEventListener('change', () => svSetFilter({ period: sel.value }));
 for (const sel of document.querySelectorAll('#val-tema')) sel.addEventListener('change', () => svSetFilter({ tema: sel.value }));
+for (const sel of document.querySelectorAll('#val-sort')) sel.addEventListener('change', () => svSetFilter({ sort: sel.value }));
 for (const sel of document.querySelectorAll('#val-matt')) sel.addEventListener('change', () => dash.setParams({ matt: sel.value }));
 for (const btn of document.querySelectorAll('#rensa')) btn.addEventListener('click', () => svSetFilter({ tema: '', region: '', sni: '', period: '', form: '' }));
 for (const btn of document.querySelectorAll('#nasta')) {
   btn.addEventListener('click', () => {
     window.svPage = (window.svPage || 0) + 1;
     dash.draw('exempel');
+    dash.draw('ai-lista');
   });
 }
 document.querySelectorAll('.sv-swatch[data-serie]').forEach((node) => {
@@ -491,6 +541,7 @@ dash.onData(() => {
   document.querySelectorAll('.sv-only-narrowed').forEach((node) => { node.hidden = !svNarrowed(p); });
   document.querySelectorAll('#val-period').forEach((node) => { if (document.activeElement !== node) node.value = p.period || ''; });
   document.querySelectorAll('#val-tema').forEach((node) => { if (document.activeElement !== node) node.value = p.tema || ''; });
+  document.querySelectorAll('#val-sort').forEach((node) => { if (document.activeElement !== node) node.value = p.sort || 'ny'; });
   document.querySelectorAll('.sv-only-tema').forEach((node) => { node.hidden = !p.tema; });
   document.querySelectorAll('.sv-not-tema').forEach((node) => { node.hidden = Boolean(p.tema); });
   document.querySelectorAll('#val-matt').forEach((node) => {
@@ -787,7 +838,36 @@ dash.draw('exempel', (body) => {
       const tr = document.createElement('tr');
       tr.dataset.key = encodeURIComponent(r.orgnr);
       tr.append(svMake('td', 'sv-name', r.namn), svMake('td', 'sv-ind', r.bransch), svMake('td', '', r.ort), svMake('td', 'sv-num', String(r.ar)), svMake('td', 'sv-desc', r.beskrivning));
-      if (dash.params().tema) tr.append(svMake('td', 'sv-ind', r.typ));
+      return tr;
+    }),
+  );
+});
+
+dash.draw('ai-lista', (body) => {
+  if (svStatus('urval_ai_lista') !== 'ok') {
+    body.replaceChildren();
+    return;
+  }
+  const all = dash.data('urval_ai_lista').data;
+  const size = 10;
+  const pages = Math.max(1, Math.ceil(all.length / size));
+  const page = (window.svPage || 0) % pages;
+  const amount = (v) => svMake('td', 'sv-num' + (v < 0 ? ' sv-neg' : ''), v === null ? '—' : svInt(v));
+  body.replaceChildren(
+    ...all.slice(page * size, page * size + size).map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.orgnr);
+      tr.append(
+        svMake('td', 'sv-name', r.namn),
+        svMake('td', 'sv-kind', r.typ),
+        svMake('td', 'sv-num', String(r.ar)),
+        svMake('td', '', r.ort),
+        svMake('td', 'sv-num', r.bokslut || '—'),
+        amount(r.omsattning_tkr),
+        amount(r.resultat_tkr),
+        svMake('td', 'sv-num', r.anstallda === null ? '—' : svInt(r.anstallda)),
+        svMake('td', 'sv-desc', r.beskrivning),
+      );
       return tr;
     }),
   );

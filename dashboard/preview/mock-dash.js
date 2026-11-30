@@ -2,7 +2,7 @@
    behaviour closely enough to exercise the page's calculations and drawings locally. */
 (async () => {
   const DATASETS = ['kub', 'kommuner', 'karta', 'sni', 'ar', 'exempel', 'ai_bolag'];
-  const DEFAULTS = { tema: '', region: '', sni: '', period: '', form: '', matt: 'antal' };
+  const DEFAULTS = { tema: '', region: '', sni: '', period: '', form: '', matt: 'antal', sort: 'ny' };
   const query = new URLSearchParams(location.search);
   if (query.get('theme')) document.documentElement.dataset.theme = query.get('theme');
 
