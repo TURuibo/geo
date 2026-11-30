@@ -106,6 +106,40 @@ duckdb.sql("""
 """).show()
 ```
 
+## Dashboard
+
+`dashboard/` holds a browser dashboard over the table: a map of the 290 municipalities,
+industries with drill-down, registration years, legal forms, a ranking table, a sample of
+companies to read, and yearly registrations and deregistrations. Every view follows the
+same filters.
+
+```bash
+python dashboard/build_data.py
+```
+
+This writes seven JSON files to `data/dashboard/`. The largest, `kub.json`, counts active
+entities by municipality, SNI class, registration period, legal form and AI kind, which is
+what makes the cross-filtering exact. The script also downloads three reference sources
+into `data/geo/`: GeoNames postal codes (postal code to municipality), SCB's municipality
+outlines, and SCB's population per municipality.
+
+`dashboard/page/` is the page itself (`index.html` and `app.js`, written for Claude's
+dashboard artifact type, where `dash` and `d3` are provided). To look at it locally, serve
+the repository root and open `dashboard/preview/preview.html`, which stands in for that
+runtime:
+
+```bash
+python -m http.server 8765
+```
+
+**AI-related companies.** `build_data.py` marks a company as AI-related from what it
+registered about itself: its description mentions AI or machine-learning terms, its name
+carries "AI" (software, IT and research companies registered since 2015 only), or it
+mentions data centres, GPUs, cloud infrastructure or semiconductors. The rules are regular
+expressions at the top of the script. They find about 3,900 active entities and miss
+companies whose registered description is generic, however AI-heavy the product is.
+Whether founders have an AI background is not in the register data.
+
 ## Tests
 
 ```bash

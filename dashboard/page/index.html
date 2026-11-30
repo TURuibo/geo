@@ -1,0 +1,292 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  /* Layout: filters and headline numbers on top; a tall map beside the industry,
+     age and legal-form breakdowns; tables and the yearly flow chart below. */
+  .sv { display: grid; gap: var(--cds-gap-md); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .sv h1, .sv h2, .sv p { margin: 0; }
+  .sv-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); text-wrap: balance; }
+  .sv-take { max-width: 70ch; color: var(--color-fg-muted); line-height: 1.6; }
+  .sv-take b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+
+  .sv-filters { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: end; }
+  .sv-field { display: grid; gap: 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); min-width: 0; }
+  .sv-field .dash-select { font-size: var(--cds-font-size-body); padding: 6px 28px 6px 10px; max-width: min(100%, 260px); }
+  .sv-btn { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-panel);
+    border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 12px; cursor: pointer; }
+  .sv-btn:hover { border-color: var(--color-fg-muted); }
+  .sv-btn:focus-visible, .sv-row:focus-visible, .sv-crumb:focus-visible, .sv-chip:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .sv-btn[disabled] { opacity: .45; cursor: default; }
+  .sv-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sv-chip { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: transparent;
+    border: 1px solid var(--color-border-line); border-radius: 999px; padding: 4px 10px; cursor: pointer; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sv-chip:hover { border-color: var(--color-fg-muted); }
+  .sv-muted { color: var(--color-fg-muted); }
+
+  .sv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-sm); }
+  .sv-kpi { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius);
+    padding: var(--cds-pad-lg); display: grid; gap: 4px; min-width: 0; align-content: start; }
+  .sv-kpi-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .sv-kpi-val { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title);
+    font-variant-numeric: tabular-nums; line-height: 1.2; overflow-wrap: anywhere; }
+  .sv-kpi-val.sv-words { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-heading); line-height: 1.35; }
+  .sv-kpi-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+
+  .sv-main { display: grid; gap: var(--cds-gap-md); grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .sv-stack { display: grid; gap: var(--cds-gap-md); min-width: 0; }
+  .sv-two { display: grid; gap: var(--cds-gap-md); grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @container sv (min-width: 760px) {
+    .sv-main { grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.5fr); }
+    .sv-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+  .sv-wrap { container: sv / inline-size; display: grid; gap: var(--cds-gap-md); min-width: 0; }
+
+  .sv-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius);
+    padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-sm); min-width: 0; align-content: start; }
+  .sv-card-head { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: end; justify-content: space-between; }
+  .sv-card h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); text-wrap: balance; }
+  .sv-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.55; }
+  .sv-note b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .sv-fail { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+
+  .sv-plot { position: relative; min-width: 0; }
+  .sv-map { min-height: 420px; }
+  .sv-chart { min-height: 220px; }
+  .sv-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .sv-plot svg text { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); }
+  .sv-area { stroke: var(--color-panel); stroke-width: .6; cursor: pointer; fill-rule: evenodd; }
+  .sv-area.is-empty { fill: var(--cds-chart-muted); fill-opacity: .18; }
+  .sv-area:hover, .sv-area.is-on { stroke: var(--color-fg); stroke-width: 1.4; }
+  .sv-area.is-in { stroke: var(--color-fg); stroke-width: .8; }
+  .sv-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted);
+    font-variant-numeric: tabular-nums; margin-top: 8px; }
+  .sv-key { display: inline-flex; align-items: center; gap: 5px; }
+  .sv-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+
+  .sv-tip { position: absolute; z-index: 5; pointer-events: none; max-width: min(260px, 80%); background: var(--cds-surface-popover);
+    border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius);
+    padding: 8px 10px; font-size: var(--cds-font-size-caption); line-height: 1.5; color: var(--color-fg); }
+  .sv-tip strong { display: block; font-weight: var(--cds-font-weight-medium); }
+  .sv-tip span { display: block; color: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+
+  .sv-crumbs { display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: center; font-size: var(--cds-font-size-caption); min-height: 24px; }
+  .sv-crumb { font: inherit; color: var(--color-fg); background: none; border: 0; padding: 2px 4px; border-radius: 4px; cursor: pointer;
+    text-decoration: underline; text-underline-offset: .2em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sv-crumb[disabled] { text-decoration: none; cursor: default; color: var(--color-fg-muted); }
+  .sv-bars { display: grid; gap: 2px; max-height: 460px; overflow-y: auto; min-height: 120px; }
+  .sv-row { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; display: grid;
+    grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; padding: 5px 6px; border-radius: 6px; width: 100%; }
+  .sv-row:hover { background: color-mix(in srgb, var(--color-fg) 6%, transparent); }
+  .sv-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sv-row-val { font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
+  .sv-row-track { grid-column: 1 / -1; height: 6px; border-radius: 4px; background: var(--cds-chart-grid); overflow: hidden; }
+  .sv-row-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .sv-row.is-dim .sv-row-fill { opacity: .35; }
+  .sv-row.is-on .sv-row-name { font-weight: var(--cds-font-weight-medium); }
+  .sv-bars-short { min-height: 0; }
+
+  .sv-scroll { overflow-x: auto; min-width: 0; }
+  .sv-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-body); }
+  .sv-table th { text-align: left; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption);
+    color: var(--color-fg-muted); padding: 6px 10px 6px 0; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .sv-table td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .sv-table tr:last-child td { border-bottom: 0; }
+  .sv-table .sv-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sv-table th.sv-num { padding-right: 10px; }
+  .sv-table .sv-desc { min-width: 240px; color: var(--color-fg-muted); line-height: 1.5; }
+  .sv-table .sv-name { min-width: 150px; font-weight: var(--cds-font-weight-medium); }
+  .sv-table .sv-ind { min-width: 150px; }
+
+  .sv-notes { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.65; max-width: 80ch; }
+  .sv-notes summary { cursor: pointer; color: var(--color-fg); font-size: var(--cds-font-size-body); }
+  .sv-notes ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+</style>
+
+<div class="sv">
+  <header class="sv-stack">
+    <h1 class="sv-title" id="titel">瑞典公司全景</h1>
+    <p class="sv-take" id="lage">
+      截至 <b data-draw="datum" data-source="stand" data-field="bolagsverket" data-row="0">—</b>，瑞典有
+      <b data-draw="riket" data-source="stand" data-field="aktiva" data-row="0">—</b> 个在营法人（不含个体户）。<span id="lage-urval" hidden>当前筛选选中
+      <b data-draw="vald" data-source="urval" data-field="antal" data-row="0">—</b> 个，占全国的
+      <b data-draw="vald-andel" data-source="urval" data-field="andel_pct" data-row="0">—</b>。</span><span id="lage-alla">选一个主题，或点击地图、行业和法律形式来筛选，所有图表会一起变化。</span>
+    </p>
+  </header>
+
+  <section class="sv-filters" id="filter" aria-label="筛选条件">
+    <label class="sv-field">主题
+      <select class="dash-select" id="val-tema" aria-label="主题">
+        <option value="">全部公司</option>
+        <option value="ai">AI 相关（三类合计）</option>
+        <option value="teknik">AI 技术和产品</option>
+        <option value="tillampning">AI 应用和咨询</option>
+        <option value="infra">算力、数据中心和芯片</option>
+      </select>
+    </label>
+    <label class="sv-field">地区
+      <select class="dash-select" id="val-region" data-draw="region-val" data-source="kommuner" aria-label="地区"></select>
+    </label>
+    <label class="sv-field">注册时间
+      <select class="dash-select" id="val-period" aria-label="注册时间">
+        <option value="">全部年份</option>
+        <option value="ge2025">2025 年以来</option>
+        <option value="ge2023">2023 年以来</option>
+        <option value="ge2020">2020 年以来</option>
+        <option value="ge2015">2015 年以来</option>
+        <option value="ge2000">2000 年以来</option>
+        <option value="lt2000">2000 年以前</option>
+      </select>
+    </label>
+    <label class="sv-field">法律形式
+      <select class="dash-select" id="val-form" data-draw="form-val" data-source="kub" aria-label="法律形式"></select>
+    </label>
+    <button type="button" class="sv-btn" id="rensa">清除全部筛选</button>
+  </section>
+  <div class="sv-chips" data-draw="chips" aria-label="已选条件" hidden></div>
+
+  <section class="sv-kpis" id="nyckeltal" aria-label="关键数字">
+    <div class="sv-kpi">
+      <span class="sv-kpi-label">在营法人</span>
+      <span class="sv-kpi-val dash-skeleton" data-draw="kpi-antal" data-source="urval" data-field="antal" data-row="0">—</span>
+      <span class="sv-kpi-sub">占全国 <span data-draw="kpi-andel" data-source="urval" data-field="andel_pct" data-row="0">—</span></span>
+    </div>
+    <div class="sv-kpi">
+      <span class="sv-kpi-label">每千居民</span>
+      <span class="sv-kpi-val dash-skeleton" data-draw="kpi-per1000" data-source="urval" data-field="per_1000" data-row="0">—</span>
+      <span class="sv-kpi-sub">所选地区人口 <span data-draw="kpi-folk" data-source="urval" data-field="folkmangd" data-row="0">—</span></span>
+    </div>
+    <div class="sv-kpi">
+      <span class="sv-kpi-label">2022 年以来注册的占比</span>
+      <span class="sv-kpi-val dash-skeleton" data-draw="kpi-unga" data-source="urval" data-field="unga_pct" data-row="0">—</span>
+      <span class="sv-kpi-sub">共 <span data-draw="kpi-unga-antal" data-source="urval" data-field="unga" data-row="0">—</span> 个</span>
+    </div>
+    <div class="sv-kpi">
+      <span class="sv-kpi-label">最大的行业</span>
+      <span class="sv-kpi-val sv-words dash-skeleton" data-draw="kpi-topp" data-source="urval" data-field="storst" data-row="0">—</span>
+      <span class="sv-kpi-sub">占所选的 <span data-draw="kpi-topp-andel" data-source="urval" data-field="storst_pct" data-row="0">—</span></span>
+    </div>
+  </section>
+
+  <section class="sv-card" id="ai">
+    <h2>和 AI 相关的公司</h2>
+    <p class="sv-note">按公司登记的名称和经营范围里有没有提到 AI、机器学习、数据中心这类词来识别。在当前的地区、行业、注册时间和法律形式下共 <b data-draw="ai-antal" data-source="urval_tema_antal">—</b> 个。点击下面任一类，整页就只看这一类；想看创业公司，再把注册时间选成近几年。</p>
+    <div class="sv-plot sv-bars sv-bars-short dash-skeleton" data-draw="tema" data-source="urval_tema"></div>
+    <p class="sv-note">AI 技术和产品：提到 AI，主行业是软件、IT、电信、电子或研发。AI 应用和咨询：提到 AI，主行业是其他行业。算力、数据中心和芯片：提到数据中心、GPU、高性能计算、云基础设施或半导体，不要求提到 AI。经营范围写得笼统的公司识别不出来，例如 Sana Labs 和 Legora 就不在其中；创始人有没有 AI 背景，登记数据里也没有。</p>
+  </section>
+
+  <div class="sv-wrap">
+    <div class="sv-main">
+      <section class="sv-card" id="karta">
+        <div class="sv-card-head">
+          <h2>公司在哪里</h2>
+          <label class="sv-field">着色依据
+            <select class="dash-select" id="val-matt" aria-label="地图着色依据">
+              <option value="antal">公司数量</option>
+              <option value="per1000">每千居民公司数</option>
+              <option value="lq">集中度（相对全国）</option>
+            </select>
+          </label>
+        </div>
+        <div class="sv-plot sv-map dash-skeleton" data-draw="karta" data-source="urval_kommun karta"></div>
+        <p class="sv-note">按邮寄地址所在的市镇统计，点击市镇可筛选。集中度是所选公司在该市镇的占比除以全国占比，大于 1 表示比全国更集中；只有选了行业、注册时间或法律形式后才有意义。另有
+          <b data-draw="utan-ort" data-source="urval" data-field="utan_ort" data-row="0">—</b> 个法人没有可定位的瑞典地址，不在地图上。</p>
+      </section>
+
+      <div class="sv-stack">
+        <section class="sv-card" id="bransch">
+          <h2>做什么行业</h2>
+          <div class="sv-crumbs" data-draw="bransch-stig" aria-label="行业层级"></div>
+          <div class="sv-plot sv-bars dash-skeleton" data-draw="bransch" data-source="urval_bransch"></div>
+          <p class="sv-note">按公司自己登记的主行业（SNI 2025）统计。点击可逐级下钻：行业门类、两位数大类、五位数细类。门类名称是中文翻译，大类和细类用 SCB 的英文名称。</p>
+        </section>
+
+        <div class="sv-two">
+          <section class="sv-card" id="ar">
+            <h2>今天在营的法人是哪年注册的</h2>
+            <div class="sv-plot sv-chart dash-skeleton" data-draw="ar" data-source="urval_ar"></div>
+            <p class="sv-note">图中只画 2000 年以后的年份。另有 <b data-draw="ar-90" data-source="urval_ar" data-field="antal" data-where="period=1990–1999">—</b> 个注册于 1990–1999 年，<b data-draw="ar-pre" data-source="urval_ar" data-field="antal" data-where="period=%3C1990">—</b> 个注册于 1990 年以前。这是存活到今天的数量，不是当年的注册量；2026 年只到 11 月。</p>
+          </section>
+          <section class="sv-card" id="form">
+            <h2>法律形式</h2>
+            <div class="sv-plot sv-bars dash-skeleton" data-draw="form" data-source="urval_form"></div>
+            <p class="sv-note">点击可筛选。个体户（enskild firma）不在数据里。</p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <section class="sv-card" id="topp">
+      <h2>市镇排名</h2>
+      <p class="sv-note">按地图当前的着色依据排序，列出前 15 个市镇。</p>
+      <div class="sv-scroll">
+        <table class="sv-table" data-source="urval_kommun" data-row-key="kod">
+          <thead>
+            <tr>
+              <th data-field="namn">市镇</th>
+              <th data-field="lan">省</th>
+              <th class="sv-num" data-field="antal">公司数</th>
+              <th class="sv-num" data-field="per_1000">每千居民</th>
+              <th class="sv-num sv-only-narrowed" data-field="andel_pct">占该市镇全部法人</th>
+              <th class="sv-num sv-only-narrowed" data-field="lq">集中度</th>
+            </tr>
+          </thead>
+          <tbody data-draw="topp"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sv-card" id="exempel">
+      <div class="sv-card-head">
+        <h2>读几家公司：它们说自己做什么</h2>
+        <button type="button" class="sv-btn" id="nasta">换一批</button>
+      </div>
+      <p class="sv-note sv-not-tema">从约 9,000 家在营法人的固定样本里，挑出符合当前筛选的 <b data-draw="ex-antal" data-source="urval_exempel_antal">—</b> 家。经营范围是在 Bolagsverket 登记的原文（瑞典语）。</p>
+      <p class="sv-note sv-only-tema" hidden>符合当前筛选的 AI 相关公司共 <b data-draw="ex-antal-ai" data-source="urval_exempel_antal">—</b> 家，新注册的排在前面，最多列出 300 家。经营范围是在 Bolagsverket 登记的原文（瑞典语）。</p>
+      <div class="sv-scroll">
+        <table class="sv-table" data-source="urval_exempel" data-row-key="orgnr">
+          <thead>
+            <tr>
+              <th data-field="namn">名称</th>
+              <th data-field="bransch">主行业</th>
+              <th data-field="ort">市镇</th>
+              <th class="sv-num" data-field="ar">注册年</th>
+              <th data-field="beskrivning">经营范围</th>
+              <th class="sv-only-tema" data-field="typ" hidden>AI 类别</th>
+            </tr>
+          </thead>
+          <tbody data-draw="exempel"></tbody>
+        </table>
+      </div>
+      <p class="sv-note" id="exempel-tomt" hidden>没有符合当前筛选的公司。放宽一个条件再试，例如把市镇换成整个省。</p>
+    </section>
+
+    <section class="sv-card" id="flode">
+      <h2>每年新注册和注销的法人</h2>
+      <div class="sv-legend" aria-label="图例">
+        <span class="sv-key"><i class="sv-swatch" data-serie="0"></i>新注册</span>
+        <span class="sv-key"><i class="sv-swatch" data-serie="1"></i>破产后注销</span>
+        <span class="sv-key"><i class="sv-swatch" data-serie="2"></i>清算后注销</span>
+        <span class="sv-key"><i class="sv-swatch" data-serie="3"></i>合并后注销</span>
+        <span class="sv-key"><i class="sv-swatch" data-serie="4"></i>其他原因注销</span>
+      </div>
+      <div class="sv-plot sv-chart dash-skeleton" data-draw="flode" data-source="flode"></div>
+      <p class="sv-note">向上是当年新注册，向下是当年注销。范围是在 Bolagsverket 登记的全部法人，包括已注销的，所以只跟随上面的法律形式筛选，不跟随地区和行业（已注销的公司没有行业代码）。注销日期是程序结束的日期，破产通常在开始一两年后才注销。2026 年只到 11 月。</p>
+    </section>
+
+    <details class="sv-notes" id="om">
+      <summary>数据来源和口径</summary>
+      <ul>
+        <li>公司数据来自 Bolagsverket 和 SCB 每周发布的免费批量文件。Bolagsverket 文件的发布日期是 <span data-draw="datum-bv" data-source="stand" data-field="bolagsverket" data-row="0">—</span>，SCB 文件是 <span data-draw="datum-scb" data-source="stand" data-field="scb" data-row="0">—</span>。</li>
+        <li>在营，指在 SCB 登记为有增值税、F-skatt 或雇主登记，并且没有在 Bolagsverket 注销。它不代表经营健康，正在破产程序中的公司也可能算在内。</li>
+        <li>个体户和遗产不在数据里，因为它们的编号是个人身份号。</li>
+        <li>地址是邮寄地址，不一定是实际经营地。市镇由邮政编码推出，对照表来自 GeoNames；约 3% 的公司没有可定位的瑞典地址。</li>
+        <li>行业代码由公司自己登记，可能过时或不准确。集团母公司常登记为总部活动（70100），不代表集团的实际业务。</li>
+        <li>人口是 SCB 公布的 2024 年底各市镇人口，市镇边界来自 SCB 的 Digitala gränser。</li>
+        <li>AI 相关，只看公司登记的名称和经营范围里有没有相关的词，所以是公司自己的说法。它会漏掉经营范围写得笼统的 AI 公司，也会收进只是顺带提到 AI 的咨询公司。</li>
+        <li>这里没有营业额、利润和员工数，这些要等接入年报和 SCB 的 API。</li>
+      </ul>
+    </details>
+  </div>
+</div>
+<script src="app.js"></script>

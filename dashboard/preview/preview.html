@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Local stand-in for the dashboard runtime, for layout and logic checks only.
+     Serve the repository root (python -m http.server) and open this file. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>preview</title>
+<style>
+  :root {
+    --color-fg: #1f1e1b; --color-fg-muted: #6f6d66; --color-bg: #faf9f5; --color-panel: #ffffff;
+    --color-border-line: rgba(31, 30, 27, .12); --color-ok: #2f7d4f; --color-warn: #a86a00; --color-bad: #b53a2f;
+    --font-anthropic-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans CJK SC", sans-serif;
+    --font-anthropic-serif: ui-serif, Georgia, "Noto Serif CJK SC", serif;
+    --cds-font-size-caption: .75rem; --cds-font-size-body: .875rem; --cds-font-size-heading: .9375rem; --cds-font-size-title: 1.375rem;
+    --cds-font-weight-medium: 500;
+    --cds-gap-xs: .5rem; --cds-gap-sm: .75rem; --cds-gap-md: 1rem; --cds-gap-lg: 1.75rem; --cds-gap-xl: 2.5rem;
+    --cds-pad-xs: .375rem; --cds-pad-sm: .5rem; --cds-pad-md: .75rem; --cds-pad-lg: 1rem; --cds-pad-xl: 1.5rem; --cds-radius: .5rem;
+    --cds-chart-muted: #c3c2b7; --cds-chart-grid: rgba(31, 30, 27, .1); --cds-chart-axis: #c3c2b7; --cds-chart-reference: #898781;
+    --cds-chart-status-critical: #d2483a; --cds-text-secondary: #5f5e5a;
+    --cds-surface-popover: #ffffff; --cds-border: rgba(0, 0, 0, .08); --cds-shadow-popover: 0 8px 24px #0000001f, 0 2px 6px #00000014;
+    --c1: #2f6fdb; --c2: #e0752b; --c3: #1f9e9e; --c4: #d9a514; --c5: #c2478f; --c6: #3d8f4f;
+  }
+  :root[data-theme="dark"] {
+    --color-fg: #f2f1ec; --color-fg-muted: #a3a199; --color-bg: #1f1e1d; --color-panel: #2a2928;
+    --color-border-line: rgba(255, 255, 255, .12); --cds-chart-muted: #5f5e5a; --cds-chart-grid: rgba(255, 255, 255, .1);
+    --cds-chart-axis: #6b6a66; --cds-text-secondary: #c2c1b9; --cds-surface-popover: #303030; --cds-border: rgba(255, 255, 255, .06);
+    --c1: #5b93f0; --c2: #f08f4a; --c3: #46b8b8; --c4: #e6bd45; --c5: #d970ab; --c6: #5fb072;
+    color-scheme: dark;
+  }
+  body { margin: 0; background: var(--color-bg); }
+  #dash-root { color: var(--color-fg); font-size: 14px; line-height: 1.45; padding: clamp(.75rem, 4%, 1.5rem); }
+  .dash-select { appearance: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius);
+    background: var(--color-panel); max-width: 100%; color: var(--color-fg); font: inherit; }
+  .dash-skeleton { -webkit-text-fill-color: transparent !important; background: var(--cds-chart-grid); border-radius: 4px; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+</head>
+<body>
+<div id="dash-root"></div>
+<script src="mock-dash.js"></script>
+</body>
+</html>
