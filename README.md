@@ -140,6 +140,45 @@ expressions at the top of the script. They find about 3,900 active entities and 
 companies whose registered description is generic, however AI-heavy the product is.
 Whether founders have an AI background is not in the register data.
 
+## Annual reports
+
+Bolagsverket publishes every digitally filed annual report (2.1 million of them, from
+about 589,000 organisations) as weekly zip archives on an open server: 1,483 archives,
+138 GB. Each member is one report, named `<orgnr>_<fiscal year end>.zip`, holding an
+inline XBRL page. `annual/` takes single reports out of those archives with HTTP range
+requests, so nothing close to 138 GB is ever downloaded.
+
+```bash
+python -m annual.index
+```
+
+```bash
+python -m annual.fetch --rows data/dashboard/ai_bolag.json
+```
+
+```bash
+python -m annual.build
+```
+
+- `annual.index` reads only the directory of each archive (about two minutes) and writes
+  `data/arsredovisningar/index_reports.parquet`: one row per report with its archive and
+  byte offset.
+- `annual.fetch` downloads the reports of the companies you name, one small request each,
+  into `data/arsredovisningar/reports/`. `--rows` takes any JSON list of objects with an
+  `orgnr`; `--orgnr` takes single numbers.
+- `annual.build` parses them into `data/base/financials.parquet`, one row per company and
+  financial year: net sales, operating income, personnel costs, operating profit, profit
+  after financial items, net profit, average employees, total assets, equity and cash.
+
+Things to know:
+
+- Only digitally filed reports exist here. Reports filed on paper are not in the archives.
+- Figures are the legal entity's own, not a group's, and are stored as the filer tagged
+  them. About 1% of rows are inconsistent in the source (equity above total assets, or
+  negative assets).
+- A year without its own report is filled from the comparison column of the next year's
+  report; `source` says `report` or `comparative`.
+
 ## Tests
 
 ```bash
