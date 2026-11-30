@@ -1,0 +1,5 @@
+# downloaded and derived data: rebuild with `python -m companies.fetch && python -m companies.build`
+data/
+__pycache__/
+*.pyc
+.pytest_cache/

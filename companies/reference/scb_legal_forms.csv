@@ -1,0 +1,36 @@
+code,label_sv,label_en
+10,Fysiska personer,Natural persons
+21,Enkla bolag,Simple partnerships
+22,Partrederier,Shipping partnerships
+23,Värdepappersfonder,Investment funds
+31,"Handelsbolag, kommanditbolag",General and limited partnerships
+32,Gruvbolag,Mining companies
+41,Bankaktiebolag,Banking limited companies
+42,Försäkringsaktiebolag,Insurance limited companies
+43,Europabolag,European companies (SE)
+49,Övriga aktiebolag,Other limited companies
+51,Ekonomiska föreningar,Economic associations (cooperatives)
+53,Bostadsrättsföreningar,Tenant-owner housing associations
+54,Kooperativ hyresrättsförening,Cooperative rental housing associations
+55,"Europakooperativ, grupperingar",European cooperatives and groupings
+61,Ideella föreningar,Non-profit associations
+62,Samfälligheter,Joint property associations
+63,Registrerade trossamfund,Registered religious communities
+71,Familjestiftelser,Family foundations
+72,Övriga stiftelser och fonder,Other foundations and funds
+81,Statliga enheter,State units
+82,Kommuner,Municipalities
+83,Kommunalförbund,Municipal federations
+84,Regioner,Regions
+85,Allmänna försäkringskassor,Social insurance offices
+87,Off. korporationer o anstalter,Public corporations and institutions
+88,Hypoteksföreningar,Mortgage associations
+89,Regionala statliga myndigheter,Regional state authorities
+91,Oskiftade dödsbon,Undivided estates of deceased persons
+92,Ömsesidiga försäkringsbolag,Mutual insurance companies
+93,Sparbanker,Savings banks
+94,"Understöds-, Försäkringsfören.",Benefit and insurance societies
+95,Arbetslöshetskassor,Unemployment insurance funds
+96,Utländska juridiska personer,Foreign legal persons
+98,"Övr sv jur pers, enl särsk lag",Other Swedish legal persons under special legislation
+99,Juridisk form ej utredd,Legal form not determined

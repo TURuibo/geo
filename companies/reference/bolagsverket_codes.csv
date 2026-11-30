@@ -1,0 +1,52 @@
+list,code,meaning,basis
+legal_form,AB,Aktiebolag (limited company),abbreviation
+legal_form,BAB,Bankaktiebolag (banking limited company),abbreviation
+legal_form,BF,Bostadsförening (housing association),abbreviation
+legal_form,BFL,Bankfilial (branch of a foreign bank),abbreviation
+legal_form,BRF,Bostadsrättsförening (tenant-owner housing association),abbreviation
+legal_form,E,Enskild näringsidkare (sole trader; excluded from the base table),abbreviation
+legal_form,EK,Ekonomisk förening (economic association),abbreviation
+legal_form,FAB,Försäkringsaktiebolag (insurance limited company),abbreviation
+legal_form,FL,Filial (branch of a foreign company),abbreviation
+legal_form,FOF,Försäkringsförening (insurance society),abbreviation
+legal_form,HB,Handelsbolag (general partnership),abbreviation
+legal_form,I,Ideell förening (non-profit association),abbreviation
+legal_form,KB,Kommanditbolag (limited partnership),abbreviation
+legal_form,KHF,Kooperativ hyresrättsförening (cooperative rental housing association),abbreviation
+legal_form,MB,Medlemsbank (members' bank),abbreviation
+legal_form,OFB,Ömsesidigt försäkringsbolag (mutual insurance company),abbreviation
+legal_form,OTPB,Ömsesidigt tjänstepensionsbolag (mutual occupational pension company),abbreviation
+legal_form,S,Stiftelse (foundation),abbreviation
+legal_form,SB,Sparbank (savings bank),abbreviation
+legal_form,SCE,Europakooperativ (European cooperative society),abbreviation
+legal_form,SE,Europabolag (European company),abbreviation
+legal_form,SF,Sambruksförening (collective farming association),abbreviation
+legal_form,TPAB,Tjänstepensionsaktiebolag (occupational pension limited company),abbreviation
+legal_form,TPF,Tjänstepensionsförening (occupational pension society),abbreviation
+legal_form,TSF,Trossamfund (religious community),abbreviation
+dereg_reason,VERKUPP,Business has ceased (verksamhet upphört),archive-readme
+dereg_reason,OVERK,Inactivity (Overksamhet),bolagsverket-page
+dereg_reason,KKAV,Bankruptcy concluded,bolagsverket-page
+dereg_reason,FUAV,Merger concluded,bolagsverket-page
+dereg_reason,LIAV,Liquidation concluded,bolagsverket-page
+dereg_reason,AKEJH,Share capital not raised (Aktiekapitalet inte höjts),bolagsverket-page
+dereg_reason,NYINN,New owner,bolagsverket-page
+dereg_reason,DELAV,Division concluded,bolagsverket-page
+dereg_reason,VDSAK,Managing director missing,bolagsverket-page
+dereg_reason,ARSEED,Annual report missing,bolagsverket-page
+dereg_reason,GROMAV,Cross-border conversion concluded,bolagsverket-page
+dereg_reason,OMAV,Conversion concluded,bolagsverket-page
+dereg_reason,UTLKKLI,Foreign bankruptcy or liquidation,inferred
+dereg_reason,AVREG,Deregistered,inferred
+dereg_reason,BABAKEJH,Bank limited company: share capital not raised,inferred
+dereg_reason,OMBAB,Converted into a banking limited company,inferred
+dereg_reason,DOM,Court decision,inferred
+proceeding,LI,Liquidation (likvidation),archive-readme
+proceeding,KK,Bankruptcy (konkurs),archive-readme
+proceeding,FR,Company reorganisation (företagsrekonstruktion),archive-readme
+proceeding,FUOL,Transferring company in a merger (Överlåtande i fusion),bolagsverket-page
+proceeding,FUOT,Acquiring company in a merger,bolagsverket-page
+proceeding,AC,Debt-settlement negotiation (ackord),bolagsverket-page
+proceeding,DEOL,Transferring company in a division,bolagsverket-page
+proceeding,DEOT,Acquiring company in a division,inferred
+proceeding,GROM,Cross-border conversion,bolagsverket-page
